@@ -1,0 +1,32 @@
+[
+  {
+    "name": "httpx",
+    "kind": "Python HTTP client library",
+    "url": "https://github.com/encode/httpx.git",
+    "tag": "0.29.0",
+    "commit": "c894c553dbbc6ecc25843d9ea8159a1e826f01d3",
+    "license": "BSD-3-Clause",
+    "license_file": "LICENSE.md",
+    "queries": "queries/httpx.jsonl"
+  },
+  {
+    "name": "age",
+    "kind": "Go command-line encryption tool",
+    "url": "https://github.com/FiloSottile/age.git",
+    "tag": "v1.4.0",
+    "commit": "27282b6f4feedd127d810e21e119d1ca61fcbadb",
+    "license": "BSD-3-Clause",
+    "license_file": "LICENSE",
+    "queries": "queries/age.jsonl"
+  },
+  {
+    "name": "hono",
+    "kind": "TypeScript web server framework",
+    "url": "https://github.com/honojs/hono.git",
+    "tag": "v5.0.5",
+    "commit": "10314ab3bf8d90105a520dda1090aebeafc322e8",
+    "license": "MIT",
+    "license_file": "LICENSE",
+    "queries": "queries/hono.jsonl"
+  }
+]

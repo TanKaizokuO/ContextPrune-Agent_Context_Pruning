@@ -8,6 +8,25 @@ Run from the repository root:
 uv run contextprune bench . benchmarks/queries/sample.jsonl
 ```
 
+## Real-repository query sets
+
+Three labelled sets cover httpx, age and hono at pinned commits. They were
+labelled by an AI model and are **not yet human-checked**; read
+[LABELS.md](LABELS.md) before using any number from them. From the repository root:
+
+```sh
+uv run python benchmarks/fetch_repos.py       # into .contextprune/bench-repos (git-ignored)
+uv run python benchmarks/validate_queries.py  # every label exists at its pinned commit
+for repo in httpx age hono; do
+  FASTEMBED_CACHE_PATH="$PWD/.contextprune/fastembed-cache" uv run contextprune bench \
+    ".contextprune/bench-repos/$repo" "benchmarks/queries/$repo.jsonl" \
+    --k 5 --budget 2000 --embedder fastembed
+done
+```
+
+The checkouts are third-party source to be indexed, not run. The first FastEmbed
+use downloads the model into the cache directory above.
+
 ## Add a repository and query set
 
 Check out the repository at a known revision. Create a UTF-8 JSONL file with one
