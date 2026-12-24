@@ -49,9 +49,7 @@ def test_nonpositive_threads_rejected(
     assert "must be positive" in capsys.readouterr().err
 
 
-def test_index_passes_threads_to_embedder(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_index_passes_threads_to_embedder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     seen = []
 
     def fake_get_embedder(name: str, threads: int | None = None) -> HashingEmbedder:

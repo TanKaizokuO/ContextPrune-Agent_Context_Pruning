@@ -10,7 +10,9 @@ uv run contextprune bench . benchmarks/queries/sample.jsonl
 
 ## Real-repository query sets
 
-Three labelled sets cover httpx, age and hono at pinned commits. They were
+Six labelled sets cover pinned commits, split in [repos.json](repos.json): httpx,
+age and hono are the **test** set, run only to report; click, cobra and ky (under
+`queries/dev/`) are the **development** set, the only one to tune on. All were
 labelled by an AI model and are **not yet human-checked**; read
 [LABELS.md](LABELS.md) before using any number from them. From the repository root:
 
@@ -24,9 +26,43 @@ for repo in httpx age hono; do
 done
 ```
 
+That loop reports on the test set. While tuning, loop over `click cobra ky` and
+use `benchmarks/queries/dev/$repo.jsonl` instead.
+
 The checkouts are third-party source to be indexed, not run. The first FastEmbed
-use downloads the model into the cache directory above. `--threads` caps
+use downloads the model into the cache directory above. `--threads N` caps
 FastEmbed's CPU threads; without it, it can use most cores even under `taskset`.
+On Linux it also pins the process to the first N CPUs it may use, so two runs at
+the same time share those CPUs unless `taskset` gives each its own.
+
+## What the configurations do
+
+All configurations search the same chunks:
+
+- A function, method, class or type is one chunk, split when it is over 120 lines.
+  Comments directly above it are part of its chunk.
+- In TypeScript and JavaScript, `const name = () => ...` is a chunk named `name`.
+- A class over 120 lines keeps only its parts outside methods. Each method is
+  always its own chunk.
+
+`naive` returns the top k chunks by vector similarity, unpruned.
+
+`hybrid` takes the best 200 chunks from BM25 and from vector search and merges
+them by reciprocal rank. It then halves the score of test and documentation
+files, which it recognises by path. The penalty is off when the query contains
+one of these whole words: test, tests, testing, doc, docs, documentation, readme,
+changelog. The top k are pruned to the token budget: a chunk that does not fit is
+skipped and the next one is tried. If a quarter of the budget is still free, the
+best skipped chunk is trimmed to fit.
+
+`hybrid_rerank` reorders the merged list with the lexical reranker before taking
+the top k.
+
+**The development set favours the test and documentation penalty.** Every
+development label is a source file, so the penalty can never push down an expected
+answer there. A set with labels in tests or docs would show a smaller gain, or a
+loss. `naive` has no penalty, so part of any gap between it and `hybrid` comes from
+this rule and not from combining BM25 with vectors.
 
 ## Add a repository and query set
 

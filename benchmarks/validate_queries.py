@@ -19,6 +19,7 @@ from contextprune.chunking import chunk_file
 from contextprune.indexer import _IGNORED_DIRS, _MAX_BYTES
 
 DIFFICULTIES = ("easy", "cross-file", "hard")
+SPLITS = ("test", "dev")
 PERMISSIVE_LICENSES = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC"}
 _RECORD_KEYS = {"id", "difficulty", "query", "expected", "rationale"}
 _LABEL_KEYS = {"path", "symbol", "lines"}
@@ -31,8 +32,11 @@ def _text(value: object) -> bool:
 def _schema_errors(record: object) -> list[str]:
     if not isinstance(record, dict) or set(record) != _RECORD_KEYS:
         return [f"record must be an object with exactly the keys {sorted(_RECORD_KEYS)}"]
-    errors = [f"{key} must be a non-empty string" for key in ("id", "query", "rationale")
-              if not _text(record[key])]
+    errors = [
+        f"{key} must be a non-empty string"
+        for key in ("id", "query", "rationale")
+        if not _text(record[key])
+    ]
     if record["difficulty"] not in DIFFICULTIES:
         errors.append(f"difficulty must be one of {DIFFICULTIES}")
     expected = record["expected"]
@@ -46,8 +50,12 @@ def _schema_errors(record: object) -> list[str]:
             return [*errors, "label path must be a non-empty string"]
         if label["symbol"] is not None and not _text(label["symbol"]):
             return [*errors, "label symbol must be a non-empty string or null"]
-        if not (isinstance(lines, list) and len(lines) == 2
-                and all(type(n) is int for n in lines) and 1 <= lines[0] <= lines[1]):
+        if not (
+            isinstance(lines, list)
+            and len(lines) == 2
+            and all(type(n) is int for n in lines)
+            and 1 <= lines[0] <= lines[1]
+        ):
             return [*errors, "label lines must be [start, end] with 1 <= start <= end"]
     # A symbol names one target; a path-only label is told apart by its range.
     keys = [(e["path"], e["symbol"], None if e["symbol"] else tuple(e["lines"])) for e in expected]
@@ -83,13 +91,19 @@ def _label_error(label: dict[str, Any], text: str) -> str | None:
         return f"{path}: lines {start}-{end} run past the end of the file"
     if symbol is None:
         return None
-    covered: set[int] = set()
-    for chunk in chunk_file(path, text):
-        if chunk.symbol == symbol:
-            covered.update(range(chunk.start_line, chunk.end_line + 1))
-    if not covered:
+    chunks = chunk_file(path, text)
+    own = [chunk for chunk in chunks if chunk.symbol == symbol]
+    if not own:
         return f"{path}: the chunker emits no symbol {symbol!r}"
-    if not covered.issuperset(range(start, end + 1)):
+    if any(chunk.kind == "class" for chunk in own):
+        # The methods of a long class are only in their own chunks, but still inside the class.
+        own += [chunk for chunk in chunks if chunk.symbol.startswith(f"{symbol}.")]
+    covered = {line for chunk in own for line in range(chunk.start_line, chunk.end_line + 1)}
+    # The chunker drops lines between methods that hold only brackets or nothing.
+    if any(
+        number not in covered and any(char.isalnum() for char in line)
+        for number, line in enumerate(text.splitlines()[start - 1 : end], start)
+    ):
         return f"{path}: lines {start}-{end} are not inside symbol {symbol!r}"
     return None
 
@@ -114,6 +128,8 @@ def validate(
             errors.append(f"{name}: commit must be a full 40-character hash")
         if repo["license"] not in PERMISSIVE_LICENSES:
             errors.append(f"{name}: license {repo['license']!r} is not in the permissive list")
+        if repo["split"] not in SPLITS:
+            errors.append(f"{name}: split must be one of {SPLITS}")
         checkout = cache / name
         if not schema_only:
             try:

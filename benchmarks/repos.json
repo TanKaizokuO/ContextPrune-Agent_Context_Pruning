@@ -7,7 +7,8 @@
     "commit": "c894c553dbbc6ecc25843d9ea8159a1e826f01d3",
     "license": "BSD-3-Clause",
     "license_file": "LICENSE.md",
-    "queries": "queries/httpx.jsonl"
+    "queries": "queries/httpx.jsonl",
+    "split": "test"
   },
   {
     "name": "age",
@@ -17,7 +18,8 @@
     "commit": "27282b6f4feedd127d810e21e119d1ca61fcbadb",
     "license": "BSD-3-Clause",
     "license_file": "LICENSE",
-    "queries": "queries/age.jsonl"
+    "queries": "queries/age.jsonl",
+    "split": "test"
   },
   {
     "name": "hono",
@@ -27,6 +29,40 @@
     "commit": "10314ab3bf8d90105a520dda1090aebeafc322e8",
     "license": "MIT",
     "license_file": "LICENSE",
-    "queries": "queries/hono.jsonl"
+    "queries": "queries/hono.jsonl",
+    "split": "test"
+  },
+  {
+    "name": "click",
+    "kind": "Python command-line interface library",
+    "url": "https://github.com/pallets/click.git",
+    "tag": "8.5.1",
+    "commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "license": "BSD-3-Clause",
+    "license_file": "LICENSE.txt",
+    "queries": "queries/dev/click.jsonl",
+    "split": "dev"
+  },
+  {
+    "name": "cobra",
+    "kind": "Go command-line application framework",
+    "url": "https://github.com/spf13/cobra.git",
+    "tag": "v1.10.2",
+    "commit": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+    "license": "Apache-2.0",
+    "license_file": "LICENSE.txt",
+    "queries": "queries/dev/cobra.jsonl",
+    "split": "dev"
+  },
+  {
+    "name": "ky",
+    "kind": "TypeScript HTTP client library",
+    "url": "https://github.com/sindresorhus/ky.git",
+    "tag": "v2.3.0",
+    "commit": "253f2974a1c8e61f885a62206471e4e3972518b5",
+    "license": "MIT",
+    "license_file": "license",
+    "queries": "queries/dev/ky.jsonl",
+    "split": "dev"
   }
 ]

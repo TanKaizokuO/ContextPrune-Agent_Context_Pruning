@@ -49,7 +49,7 @@ All commands accept `-h`/`--help`.
 | `contextprune serve REPO` | `--db PATH`, `--embedder hashing\|fastembed`, `--transport stdio\|http` (default `stdio`), `--host` (default `127.0.0.1`), `--port` (default `8000`). Requires an existing index. |
 | `contextprune bench REPO QUERIES` | `--configs` followed by one or more of `naive`, `hybrid`, `hybrid_rerank` (default all three); `--k` (default `5`); `--budget` (default `2000`); `--embedder hashing\|fastembed` (default `hashing`). |
 
-All three also accept `--threads N`, which caps the CPU threads used by the `fastembed` embedder.
+All three also accept `--threads N`, which caps the CPU threads used by the `fastembed` embedder. On Linux it also pins the process to N CPUs.
 
 For local checkout commands, prefix these with `uv run`. Benchmark input and methodology are described in [benchmarks/README.md](benchmarks/README.md).
 
@@ -81,7 +81,7 @@ flowchart LR
     related --> client
 ```
 
-Python, TypeScript/JavaScript and Go files are chunked with tree-sitter. Other text files and files that cannot be parsed use overlapping line windows. SQLite stores chunks, vectors, full-text search data and resolved imports; vector search scans the stored vectors. The server uses a deterministic lexical reranker, not the optional cross-encoder available in the Python implementation. The pruner counts chunk text, removes contained spans and may trim the last chunk; metadata and transport overhead are not included in its token budget.
+Python, TypeScript/JavaScript and Go files are chunked with tree-sitter. Other text files and files that cannot be parsed use overlapping line windows. SQLite stores chunks, vectors, full-text search data and resolved imports; vector search scans the stored vectors. The server uses a deterministic lexical reranker, not the optional cross-encoder available in the Python implementation. Test and documentation files get half their score unless the query mentions tests or docs. The pruner counts chunk text, removes contained spans, skips chunks that do not fit and may trim one of them to fill the budget; metadata and transport overhead are not included in its token budget.
 
 ## Incremental indexing and limits
 
@@ -93,9 +93,10 @@ Run `index` again after changes: SHA-256 hashes skip unchanged files, changed fi
 | Huge files | Files over 1,000,000 bytes are skipped, so their content cannot be retrieved. |
 | Unsupported language or parse error | UTF-8 text falls back to overlapping line chunks rather than syntax-aware symbols. |
 | Stale index | The server reads the existing index; rerun `index` after repository changes. |
+| Index from an older version | Refused with a message, because chunks are cut differently now. Delete the index file and run `index` again. |
 | Embedding model mismatch | Use the same embedder for indexing and serving. Stored model identity is not checked; mismatched dimensions cause an error and equal dimensions do not guarantee compatible vectors. To change models, create a fresh index at a new `--db` path and use that path for serving. |
 
-Import resolution is approximate: for example, `from pkg import name` resolves the `pkg` module, not a possible `pkg.name` submodule. External and Go imports are not resolved into repository graph edges. Co-retrieval is similarity-based and is not proof of a dependency. **Measured retrieval quality is weak:** on three real repositories, hit@5 ranged from 0.00 to 0.58, and the server's default reranking never beat plain vector search on it. See [benchmark results](benchmarks/RESULTS.md).
+Import resolution is approximate: for example, `from pkg import name` resolves the `pkg` module, not a possible `pkg.name` submodule. External and Go imports are not resolved into repository graph edges. Co-retrieval is similarity-based and is not proof of a dependency. **Measured on three real repositories,** hit@5 was 0.55 to 0.68 with the server's ranking and 0.50 to 0.68 with plain vector search, using FastEmbed, not the default hashing embedder. The labels were not checked by a human. See [benchmark results](benchmarks/RESULTS.md).
 
 ## Development
 

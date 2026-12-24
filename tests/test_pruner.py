@@ -28,19 +28,31 @@ def test_rank_order_budget_and_contained_spans() -> None:
     assert result.dropped == 1
 
 
-def test_trims_last_chunk_when_quarter_of_budget_remains() -> None:
+def test_skips_a_chunk_that_does_not_fit() -> None:
+    first = hit("a.py", 1, 1, "1234")
+    big = hit("b.py", 1, 1, "x" * 50)
+    last = hit("c.py", 1, 1, "5678")
+    result = prune([first, big, last], 10, len)
+    assert result.hits == [first, last]
+    assert result.tokens_used == 8
+    assert result.dropped == 1
+
+
+def test_trims_skipped_chunk_when_quarter_of_budget_remains() -> None:
     first = hit("a.py", 1, 1, "123456")
     second = hit("b.py", 1, 2, "abcdefgh\nijklmnop")
     third = hit("c.py", 1, 1, "z")
     result = prune([first, second, third], 12, len)
+    assert [item.chunk.path for item in result.hits] == ["a.py", "b.py", "c.py"]
     assert result.hits[0] == first
+    assert result.hits[2] == third
     trimmed = result.hits[1].chunk
     assert trimmed.text.endswith("\n...")
     assert second.chunk.text.startswith(trimmed.text.removesuffix("\n..."))
     assert trimmed.end_line == 1
     assert result.tokens_used == sum(len(item.chunk.text) for item in result.hits)
     assert result.tokens_used <= 12
-    assert result.dropped == 1
+    assert result.dropped == 0
 
 
 def test_does_not_trim_when_less_than_quarter_remains() -> None:

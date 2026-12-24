@@ -27,8 +27,12 @@ class Embedder(Protocol):
     name: str
     dim: int
 
-    def embed(self, texts: Sequence[str]) -> list[list[float]]:
-        """Return L2-normalized vectors for the input texts."""
+    def embed_documents(self, chunks: Sequence[Chunk]) -> list[list[float]]:
+        """Return one L2-normalized vector for each chunk."""
+        ...
+
+    def embed_query(self, query: str) -> list[float]:
+        """Return the L2-normalized vector for a search query."""
         ...
 
 

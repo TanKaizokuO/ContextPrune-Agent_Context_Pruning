@@ -1,4 +1,6 @@
+import sqlite3
 from collections.abc import Sequence
+from pathlib import Path
 
 import pytest
 
@@ -30,6 +32,53 @@ def test_search_symbols_imports_and_removal() -> None:
         assert store.bm25("widget", 2) == []
         assert store.importers_of("b.py") == []
         assert store.file_hashes() == {"b.py": "b"}
+
+
+@pytest.mark.parametrize(
+    "query", ["how is the header MAC verified?", "header_mac", "verifying headers"]
+)
+def test_query_words_find_camel_case_symbol(query: str) -> None:
+    with Store(embedder=HashingEmbedder()) as store:
+        store.replace_file("a.py", "a", [chunk("a.py", "verifyHeaderMAC", "return ok")])
+        store.replace_file("b.py", "b", [chunk("b.py", "other", "how is the weather")])
+        assert [hit.chunk.path for hit in store.bm25(query, 5)] == ["a.py"]
+
+
+@pytest.mark.parametrize(
+    "query",
+    ['"', 'say "needle', "needle*", "NEAR(needle, 2)", "-needle", "text:needle AND", "^ ( ) +"],
+)
+def test_fts_syntax_characters_in_a_query_do_not_fail(query: str) -> None:
+    with Store(embedder=HashingEmbedder()) as store:
+        store.replace_file("a.py", "a", [chunk("a.py", "needle", "needle")])
+        hits = store.bm25(query, 5)
+        assert bool(hits) == ("needle" in query)
+
+
+def test_stopword_only_query_still_searches() -> None:
+    with Store(embedder=HashingEmbedder()) as store:
+        store.replace_file("a.py", "a", [chunk("a.py", "f", "for this")])
+        assert store.bm25("for the", 5)[0].chunk.path == "a.py"
+
+
+@pytest.mark.parametrize("version", [0, 2])
+def test_index_with_old_schema_is_refused(tmp_path: Path, version: int) -> None:
+    path = tmp_path / "index.sqlite3"
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE chunks (id INTEGER PRIMARY KEY, text TEXT)")
+    old.execute(f"PRAGMA user_version = {version}")
+    old.commit()
+    old.close()
+    with pytest.raises(ValueError, match="run 'contextprune index' again"):
+        Store(path, HashingEmbedder())
+
+
+def test_current_index_reopens_with_its_content(tmp_path: Path) -> None:
+    path = tmp_path / "index.sqlite3"
+    with Store(path, HashingEmbedder()) as store:
+        store.replace_file("a.py", "a", [chunk("a.py", "needle", "needle")])
+    with Store(path, HashingEmbedder()) as store:
+        assert store.bm25("needle", 1)[0].chunk.path == "a.py"
 
 
 def test_replace_file_rolls_back_all_index_changes_on_error() -> None:
