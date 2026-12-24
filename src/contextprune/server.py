@@ -78,7 +78,7 @@ def create_server(store: Store, *, reranker: Reranker | None = None) -> FastMCP:
             hits: list[SearchHit] = hybrid(store, query, 20, reranker=LexicalReranker())
             for hit in hits:
                 related = hit.chunk.path
-                if related not in seen and hit.score > 0:
+                if related not in seen:
                     seen.add(related)
                     results.append({"path": related, "reason": "co_retrieved", "score": hit.score})
         return results

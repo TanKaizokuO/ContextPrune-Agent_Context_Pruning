@@ -1,3 +1,5 @@
+from collections import Counter
+
 import pytest
 
 from contextprune.chunking import chunk_file, detect_language
@@ -42,6 +44,74 @@ def test_go_method_and_type():
     chunks = chunk_file("a.go", source)
     assert any(c.kind == "type" and c.symbol == "Server" for c in chunks)
     assert any(c.kind == "method" and c.symbol == "Server.Run" for c in chunks)
+
+
+@pytest.mark.parametrize(
+    ("path", "source", "symbol", "expected"),
+    [
+        (
+            "a.go",
+            "package p\n\n// Run starts.\n// It blocks.\nfunc Run() {}\n",
+            "Run",
+            "// Run starts.\n// It blocks.\nfunc Run() {}\n",
+        ),
+        (
+            "a.ts",
+            "import x from 'x';\n/**\n * Loads.\n */\nexport function load() {}\n",
+            "load",
+            "/**\n * Loads.\n */\nexport function load() {}\n",
+        ),
+        (
+            "a.js",
+            "class A {\n  x = 1;\n  // Runs.\n  run() {}\n}\n",
+            "A.run",
+            "  // Runs.\n  run() {}\n",
+        ),
+        ("a.ts", "// License.\n\nfunction f() {}\n", "f", "function f() {}\n"),
+        ("a.ts", "const a = 1; // unit\nfunction f() {}\n", "f", "function f() {}\n"),
+    ],
+)
+def test_only_comments_directly_above_join_a_declaration(path, source, symbol, expected):
+    chunks = chunk_file(path, source)
+    assert [c.text for c in chunks if c.symbol == symbol] == [expected]
+    if "." not in symbol:
+        assert "".join(c.text for c in chunks) == source
+
+
+def test_functions_assigned_to_constants_are_named():
+    source = (
+        "// Loads.\n"
+        "export const load = async () => {\n  return 1;\n};\n"
+        "const run = function () {};\n"
+        "const limit = 3;\n"
+    )
+    for path in ("a.ts", "a.js"):
+        chunks = chunk_file(path, source)
+        assert [(c.kind, c.symbol, c.start_line, c.end_line) for c in chunks] == [
+            ("function", "load", 1, 4),
+            ("function", "run", 5, 5),
+            ("block", "", 6, 6),
+        ]
+
+
+def test_long_class_leaves_methods_to_their_own_chunks():
+    header = '@decorate\nclass Big:\n    """Holds things."""\n\n    first = 1\n\n'
+    methods = "".join(
+        f"    # Note {i}.\n    def m{i}(self):\n        return {i}\n\n" for i in range(40)
+    )
+    source = header + methods + "    last = 2\n"
+    chunks = chunk_file("a.py", source)
+    class_text = "".join(c.text for c in chunks if c.symbol == "Big")
+    assert '"""Holds things."""' in class_text and "last = 2" in class_text
+    assert "def " not in class_text
+    assert [c.symbol for c in chunks if c.kind == "method"] == [f"Big.m{i}" for i in range(40)]
+    emitted = Counter(line for c in chunks for line in c.text.splitlines() if line.strip())
+    assert emitted == Counter(line for line in source.splitlines() if line.strip())
+
+
+def test_short_class_chunk_keeps_its_methods():
+    source = "class Small:\n    def run(self):\n        return 1\n"
+    assert next(c for c in chunk_file("a.py", source) if c.kind == "class").text == source
 
 
 def test_split_long_function_and_preserve_lines():

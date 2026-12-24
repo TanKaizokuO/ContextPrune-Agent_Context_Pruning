@@ -49,7 +49,7 @@ All commands accept `-h`/`--help`.
 | `contextprune serve REPO` | `--db PATH`, `--embedder hashing\|fastembed`, `--transport stdio\|http` (default `stdio`), `--host` (default `127.0.0.1`), `--port` (default `8000`). Requires an existing index. |
 | `contextprune bench REPO QUERIES` | `--configs` followed by one or more of `naive`, `hybrid`, `hybrid_rerank` (default all three); `--k` (default `5`); `--budget` (default `2000`); `--embedder hashing\|fastembed` (default `hashing`). |
 
-All three also accept `--threads N`, which caps the CPU threads used by the `fastembed` embedder.
+All three also accept `--threads N`, which caps the CPU threads used by the `fastembed` embedder. On Linux it also pins the process to N CPUs.
 
 For local checkout commands, prefix these with `uv run`. Benchmark input and methodology are described in [benchmarks/README.md](benchmarks/README.md).
 
@@ -81,7 +81,7 @@ flowchart LR
     related --> client
 ```
 
-Python, TypeScript/JavaScript and Go files are chunked with tree-sitter. Other text files and files that cannot be parsed use overlapping line windows. SQLite stores chunks, vectors, full-text search data and resolved imports; vector search scans the stored vectors. The server uses a deterministic lexical reranker, not the optional cross-encoder available in the Python implementation. The pruner counts chunk text, removes contained spans and may trim the last chunk; metadata and transport overhead are not included in its token budget.
+Python, TypeScript/JavaScript and Go files are chunked with tree-sitter. Other text files and files that cannot be parsed use overlapping line windows. SQLite stores chunks, vectors, full-text search data and resolved imports; vector search scans the stored vectors. The server uses a deterministic lexical reranker, not the optional cross-encoder available in the Python implementation. Test and documentation files get half their score unless the query mentions tests or docs. The pruner counts chunk text, removes contained spans, skips chunks that do not fit and may trim one of them to fill the budget; metadata and transport overhead are not included in its token budget.
 
 ## Incremental indexing and limits
 

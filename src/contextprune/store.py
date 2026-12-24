@@ -1,7 +1,6 @@
 """SQLite-backed lexical and vector index."""
 
 import math
-import re
 import sqlite3
 import struct
 from collections.abc import Sequence
@@ -11,7 +10,15 @@ from typing import Self
 
 from .chunking import detect_language
 from .embeddings import HashingEmbedder
+from .text import query_terms, tokenize
 from .types import Chunk, Embedder, SearchHit
+
+# Bump when stored data changes meaning. 2: FTS holds tokenizer terms, and bge vectors are
+# computed with a path/symbol header. 3: chunks include leading comments, name arrow functions,
+# and leave methods out of long classes.
+_SCHEMA_VERSION = 3
+# BM25 column weights, in the order of the chunks_fts columns: text, symbol, path.
+_FTS_WEIGHTS = "1.0, 4.0, 2.0"
 
 
 class Store:
@@ -21,6 +28,14 @@ class Store:
         self.db = sqlite3.connect(db_path)
         self.db.row_factory = sqlite3.Row
         self.embedder = embedder if embedder is not None else HashingEmbedder()
+        if self.db.execute("PRAGMA user_version").fetchone()[0] != _SCHEMA_VERSION:
+            if self.db.execute("SELECT 1 FROM sqlite_master WHERE name = 'chunks'").fetchone():
+                self.db.close()
+                raise ValueError(
+                    f"index {db_path} was built by an incompatible ContextPrune version; "
+                    "delete it and run 'contextprune index' again"
+                )
+            self.db.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
         self.db.executescript("""
             PRAGMA foreign_keys = ON;
             CREATE TABLE IF NOT EXISTS files (
@@ -34,7 +49,9 @@ class Store:
             );
             CREATE INDEX IF NOT EXISTS chunks_path ON chunks(path);
             CREATE INDEX IF NOT EXISTS chunks_symbol ON chunks(symbol);
-            CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(text, symbol, path);
+            CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
+                text, symbol, path, tokenize = "unicode61 tokenchars '_'"
+            );
             CREATE TABLE IF NOT EXISTS imports (
                 path TEXT NOT NULL REFERENCES files(path) ON DELETE CASCADE,
                 spec TEXT NOT NULL, resolved_path TEXT
@@ -74,7 +91,7 @@ class Store:
         chunks: Sequence[Chunk],
         imports: Sequence[tuple[str, str | None]] = (),
     ) -> None:
-        vectors = self.embedder.embed([chunk.text for chunk in chunks]) if chunks else []
+        vectors = self.embedder.embed_documents(chunks) if chunks else []
         if len(vectors) != len(chunks):
             raise ValueError("embedder returned an unexpected number of vectors")
         if any(len(vector) != self.embedder.dim for vector in vectors):
@@ -103,7 +120,12 @@ class Store:
                 )
                 self.db.execute(
                     "INSERT INTO chunks_fts(rowid, text, symbol, path) VALUES (?, ?, ?, ?)",
-                    (cursor.lastrowid, chunk.text, chunk.symbol, path),
+                    (
+                        cursor.lastrowid,
+                        " ".join(tokenize(chunk.text)),
+                        " ".join(tokenize(chunk.symbol)),
+                        " ".join(tokenize(path)),
+                    ),
                 )
             self.db.executemany(
                 "INSERT INTO imports(path, spec, resolved_path) VALUES (?, ?, ?)",
@@ -127,12 +149,13 @@ class Store:
         )
 
     def bm25(self, query: str, k: int) -> list[SearchHit]:
-        terms = re.findall(r"\w+", query, flags=re.UNICODE)
+        terms = query_terms(query)
         if not terms or k <= 0:
             return []
+        # Terms are word characters only, so quoting them cannot produce FTS5 syntax.
         expression = " OR ".join(f'"{term}"' for term in terms)
         rows = self.db.execute(
-            "SELECT c.*, bm25(chunks_fts) AS rank FROM chunks_fts "
+            f"SELECT c.*, bm25(chunks_fts, {_FTS_WEIGHTS}) AS rank FROM chunks_fts "
             "JOIN chunks c ON c.id = chunks_fts.rowid WHERE chunks_fts MATCH ? "
             "ORDER BY rank, c.id LIMIT ?",
             (expression, k),
@@ -142,7 +165,7 @@ class Store:
     def vector_search(self, query: str, k: int) -> list[SearchHit]:
         if k <= 0:
             return []
-        query_vector = self.embedder.embed([query])[0]
+        query_vector = self.embedder.embed_query(query)
         query_norm = math.sqrt(sum(x * x for x in query_vector))
         hits = []
         for row in self.db.execute("SELECT * FROM chunks ORDER BY id"):
