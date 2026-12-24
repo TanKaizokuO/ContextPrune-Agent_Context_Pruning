@@ -21,3 +21,21 @@ def test_embedder_selection() -> None:
         get_embedder("unknown")
     with pytest.raises(ValueError):
         HashingEmbedder(0)
+
+
+def test_threads_reach_the_fastembed_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+
+    class FakeModel:
+        def __init__(self, **kwargs: object) -> None:
+            calls.append(kwargs)
+
+        def embed(self, texts: list[str]) -> list[list[float]]:
+            return [[1.0, 0.0] for _ in texts]
+
+    monkeypatch.setattr("fastembed.TextEmbedding", FakeModel)
+    get_embedder("fastembed", threads=3).embed(["text"])
+    get_embedder("fastembed").embed(["text"])
+    assert [call["threads"] for call in calls] == [3, None]
+    with pytest.raises(ValueError):
+        get_embedder("fastembed", threads=0)

@@ -6,6 +6,13 @@ from collections.abc import Sequence
 from pathlib import Path
 
 
+def _positive_int(value: str) -> int:
+    number = int(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError("must be positive")
+    return number
+
+
 def _db_path(args: argparse.Namespace) -> Path:
     return args.db or args.repo / ".contextprune" / "index.sqlite3"
 
@@ -17,7 +24,7 @@ def _index(args: argparse.Namespace) -> int:
 
     db = _db_path(args)
     db.parent.mkdir(parents=True, exist_ok=True)
-    store = Store(db, get_embedder(args.embedder))
+    store = Store(db, get_embedder(args.embedder, args.threads))
     try:
         report = index_repo(args.repo, store)
     finally:
@@ -40,7 +47,7 @@ def _serve(args: argparse.Namespace) -> int:
     from .server import create_server
     from .store import Store
 
-    store = Store(db, get_embedder(args.embedder))
+    store = Store(db, get_embedder(args.embedder, args.threads))
     try:
         server = create_server(store)
         if args.transport == "stdio":
@@ -62,6 +69,7 @@ def _bench(args: argparse.Namespace) -> int:
         k=args.k,
         budget=args.budget,
         embedder=args.embedder,
+        threads=args.threads,
     )
     print(render_markdown(results))
     return 0
@@ -77,6 +85,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--db", type=Path, help="Index path (default: REPO/.contextprune/index.sqlite3)"
     )
     index.add_argument("--embedder", choices=("hashing", "fastembed"), default="hashing")
+    index.add_argument(
+        "--threads", type=_positive_int, help="Limit FastEmbed CPU threads (default: all cores)"
+    )
     index.set_defaults(handler=_index)
 
     serve = subcommands.add_parser("serve", help="Serve an existing index")
@@ -88,6 +99,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve.add_argument("--transport", choices=("stdio", "http"), default="stdio")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument(
+        "--threads", type=_positive_int, help="Limit FastEmbed CPU threads (default: all cores)"
+    )
     serve.set_defaults(handler=_serve)
 
     bench = subcommands.add_parser("bench", help="Benchmark retrieval configurations")
@@ -102,6 +116,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     bench.add_argument("--k", type=int, default=5)
     bench.add_argument("--budget", type=int, default=2000)
     bench.add_argument("--embedder", choices=("hashing", "fastembed"), default="hashing")
+    bench.add_argument(
+        "--threads", type=_positive_int, help="Limit FastEmbed CPU threads (default: all cores)"
+    )
     bench.set_defaults(handler=_bench)
 
     args = parser.parse_args(argv)

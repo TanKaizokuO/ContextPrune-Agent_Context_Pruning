@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from contextprune.cli import main
+from contextprune.embeddings import HashingEmbedder
 
 
 @pytest.mark.parametrize(
@@ -34,3 +35,30 @@ def test_serve_missing_index(tmp_path: Path, capsys: pytest.CaptureFixture[str])
     assert "Index not found" in message
     assert "contextprune index" in message
     assert not (tmp_path / ".contextprune").exists()
+
+
+@pytest.mark.parametrize("command", ["index", "serve", "bench"])
+@pytest.mark.parametrize("threads", ["0", "-1"])
+def test_nonpositive_threads_rejected(
+    command: str, threads: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = [command, "."] + (["queries.jsonl"] if command == "bench" else [])
+    with pytest.raises(SystemExit) as error:
+        main([*args, "--threads", threads])
+    assert error.value.code == 2
+    assert "must be positive" in capsys.readouterr().err
+
+
+def test_index_passes_threads_to_embedder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = []
+
+    def fake_get_embedder(name: str, threads: int | None = None) -> HashingEmbedder:
+        seen.append((name, threads))
+        return HashingEmbedder()
+
+    monkeypatch.setattr("contextprune.embeddings.get_embedder", fake_get_embedder)
+    args = ["index", str(tmp_path), "--embedder", "fastembed", "--threads", "4"]
+    assert main(args) == 0
+    assert seen == [("fastembed", 4)]

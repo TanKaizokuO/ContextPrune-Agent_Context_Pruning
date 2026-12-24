@@ -49,6 +49,8 @@ All commands accept `-h`/`--help`.
 | `contextprune serve REPO` | `--db PATH`, `--embedder hashing\|fastembed`, `--transport stdio\|http` (default `stdio`), `--host` (default `127.0.0.1`), `--port` (default `8000`). Requires an existing index. |
 | `contextprune bench REPO QUERIES` | `--configs` followed by one or more of `naive`, `hybrid`, `hybrid_rerank` (default all three); `--k` (default `5`); `--budget` (default `2000`); `--embedder hashing\|fastembed` (default `hashing`). |
 
+All three also accept `--threads N`, which caps the CPU threads used by the `fastembed` embedder.
+
 For local checkout commands, prefix these with `uv run`. Benchmark input and methodology are described in [benchmarks/README.md](benchmarks/README.md).
 
 ## MCP tools
