@@ -95,7 +95,7 @@ Run `index` again after changes: SHA-256 hashes skip unchanged files, changed fi
 | Stale index | The server reads the existing index; rerun `index` after repository changes. |
 | Embedding model mismatch | Use the same embedder for indexing and serving. Stored model identity is not checked; mismatched dimensions cause an error and equal dimensions do not guarantee compatible vectors. To change models, create a fresh index at a new `--db` path and use that path for serving. |
 
-Import resolution is approximate: for example, `from pkg import name` resolves the `pkg` module, not a possible `pkg.name` submodule. External and Go imports are not resolved into repository graph edges. Co-retrieval is similarity-based and is not proof of a dependency. Retrieval quality and token savings have **not yet been measured**; see [benchmark results](benchmarks/RESULTS.md).
+Import resolution is approximate: for example, `from pkg import name` resolves the `pkg` module, not a possible `pkg.name` submodule. External and Go imports are not resolved into repository graph edges. Co-retrieval is similarity-based and is not proof of a dependency. **Measured retrieval quality is weak:** on three real repositories, hit@5 ranged from 0.00 to 0.58, and the server's default reranking never beat plain vector search on it. See [benchmark results](benchmarks/RESULTS.md).
 
 ## Development
 
