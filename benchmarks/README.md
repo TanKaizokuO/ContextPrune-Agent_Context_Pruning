@@ -20,12 +20,13 @@ uv run python benchmarks/validate_queries.py  # every label exists at its pinned
 for repo in httpx age hono; do
   FASTEMBED_CACHE_PATH="$PWD/.contextprune/fastembed-cache" uv run contextprune bench \
     ".contextprune/bench-repos/$repo" "benchmarks/queries/$repo.jsonl" \
-    --k 5 --budget 2000 --embedder fastembed
+    --k 5 --budget 2000 --embedder fastembed --threads 4
 done
 ```
 
 The checkouts are third-party source to be indexed, not run. The first FastEmbed
-use downloads the model into the cache directory above.
+use downloads the model into the cache directory above. `--threads` caps
+FastEmbed's CPU threads; without it, it can use most cores even under `taskset`.
 
 ## Add a repository and query set
 

@@ -79,6 +79,7 @@ def run_benchmark(
     k: int = 5,
     budget: int = 2000,
     embedder: str = "hashing",
+    threads: int | None = None,
 ) -> list[ConfigResult]:
     """Score the actual returned context, using naive top-k as the token baseline.
 
@@ -95,7 +96,7 @@ def run_benchmark(
     totals: dict[str, list[float]] = {
         config: [0.0, 0.0, 0.0] for config in set(configs) | {"naive"}
     }
-    with Store(embedder=get_embedder(embedder)) as store:
+    with Store(embedder=get_embedder(embedder, threads)) as store:
         index_repo(repo, store)
         for query in queries:
             for config, total in totals.items():

@@ -33,8 +33,11 @@ class HashingEmbedder:
 
 
 class FastEmbedEmbedder:
-    def __init__(self, model: str = "BAAI/bge-small-en-v1.5") -> None:
+    def __init__(self, model: str = "BAAI/bge-small-en-v1.5", threads: int | None = None) -> None:
+        if threads is not None and threads <= 0:
+            raise ValueError("threads must be positive")
         self.name = model
+        self.threads = threads
         self._model: Any = None
         self._dim: int | None = None
 
@@ -42,7 +45,7 @@ class FastEmbedEmbedder:
         if self._model is None:
             from fastembed import TextEmbedding
 
-            self._model = TextEmbedding(model_name=self.name)
+            self._model = TextEmbedding(model_name=self.name, threads=self.threads)
         return self._model
 
     @property
@@ -68,9 +71,10 @@ class FastEmbedEmbedder:
         return result
 
 
-def get_embedder(name: str) -> Embedder:
+def get_embedder(name: str, threads: int | None = None) -> Embedder:
+    """Build an embedder; `threads` caps FastEmbed's CPU use and hashing ignores it."""
     if name == "hashing":
         return HashingEmbedder()
     if name == "fastembed":
-        return FastEmbedEmbedder()
+        return FastEmbedEmbedder(threads=threads)
     raise ValueError(f"unknown embedder: {name}")
