@@ -4,7 +4,16 @@ ContextPrune finds and prunes repository context for coding agents: it indexes c
 
 ## Install
 
-Python 3.11 or later is required. The package metadata defines the `contextprune` distribution and CLI, but publication is not established. Once published, the intended installation paths are `uvx contextprune` or `pip install contextprune`.
+Python 3.11 or later is required. **The first PyPI release is not out yet**, so the two commands below do not work until it is. The distribution is named `contextprune-mcp`:
+
+```sh
+uvx contextprune-mcp --help      # run without installing
+pip install contextprune-mcp     # or install it
+```
+
+Installing provides the `contextprune-mcp` command and its shorter alias `contextprune`; both take the same arguments. After the release, an MCP client can run the server with `"command": "uvx"` and `"args": ["contextprune-mcp", "serve", "/absolute/path/to/repo"]` (index the repository first).
+
+The [`contextprune`](https://pypi.org/project/contextprune/) package on PyPI is a different, unrelated project. It installs into the same `contextprune` import folder, so do not install both in one environment.
 
 For a checkout today, install [uv](https://docs.astral.sh/uv/) and run:
 
@@ -51,7 +60,7 @@ All commands accept `-h`/`--help`.
 
 All three also accept `--threads N`, which caps the CPU threads used by the `fastembed` embedder. On Linux it also pins the process to N CPUs.
 
-For local checkout commands, prefix these with `uv run`. Benchmark input and methodology are described in [benchmarks/README.md](benchmarks/README.md).
+For local checkout commands, prefix these with `uv run`. Benchmark input and methodology are described in [benchmarks/README.md](https://github.com/TanKaizokuO/ContextPrune-Agent_Context_Pruning/blob/main/benchmarks/README.md).
 
 ## MCP tools
 
@@ -96,7 +105,7 @@ Run `index` again after changes: SHA-256 hashes skip unchanged files, changed fi
 | Index from an older version | Refused with a message, because chunks are cut differently now. Delete the index file and run `index` again. |
 | Embedding model mismatch | Use the same embedder for indexing and serving. Stored model identity is not checked; mismatched dimensions cause an error and equal dimensions do not guarantee compatible vectors. To change models, create a fresh index at a new `--db` path and use that path for serving. |
 
-Import resolution is approximate: for example, `from pkg import name` resolves the `pkg` module, not a possible `pkg.name` submodule. External and Go imports are not resolved into repository graph edges. Co-retrieval is similarity-based and is not proof of a dependency. **Measured on three real repositories,** hit@5 was 0.55 to 0.68 with the server's ranking and 0.50 to 0.68 with plain vector search, using FastEmbed, not the default hashing embedder. The labels were not checked by a human. See [benchmark results](benchmarks/RESULTS.md).
+Import resolution is approximate: for example, `from pkg import name` resolves the `pkg` module, not a possible `pkg.name` submodule. External and Go imports are not resolved into repository graph edges. Co-retrieval is similarity-based and is not proof of a dependency. **Measured on three real repositories,** hit@5 was 0.55 to 0.68 with the server's ranking and 0.50 to 0.68 with plain vector search, using FastEmbed, not the default hashing embedder. The labels were not checked by a human. See [benchmark results](https://github.com/TanKaizokuO/ContextPrune-Agent_Context_Pruning/blob/main/benchmarks/RESULTS.md).
 
 ## Development
 
