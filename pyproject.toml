@@ -1,16 +1,52 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "contextprune"
-version = "0.1.0"
+name = "contextprune-mcp"
+version = "0.1.1"
 description = "Local hybrid code retrieval for MCP clients"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "TanKaizokuO" }]
+keywords = ["mcp", "code-search", "retrieval", "context-pruning", "coding-agents", "tree-sitter", "bm25"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development",
+    "Topic :: Text Processing :: Indexing",
+]
 requires-python = ">=3.11"
 dependencies = ["fastmcp>=2,<3", "fastembed>=0.4", "tree-sitter>=0.24,<0.26", "tree-sitter-python>=0.23", "tree-sitter-javascript>=0.23", "tree-sitter-typescript>=0.23", "tree-sitter-go>=0.23", "tiktoken>=0.8"]
 
+[project.urls]
+Repository = "https://github.com/TanKaizokuO/ContextPrune-Agent_Context_Pruning"
+Issues = "https://github.com/TanKaizokuO/ContextPrune-Agent_Context_Pruning/issues"
+Benchmarks = "https://github.com/TanKaizokuO/ContextPrune-Agent_Context_Pruning/blob/main/benchmarks/RESULTS.md"
+
 [project.scripts]
 contextprune = "contextprune.cli:main"
+contextprune-mcp = "contextprune.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/contextprune"]
+
+# Only what is needed to build and test: no local indexes, caches or benchmark checkouts.
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src",
+    "tests",
+    "benchmarks/fetch_repos.py",
+    "benchmarks/validate_queries.py",
+    "benchmarks/repos.json",
+    "benchmarks/queries",
+    "benchmarks/README.md",
+    "benchmarks/RESULTS.md",
+    "benchmarks/LABELS.md",
+]
 
 [dependency-groups]
 dev = ["mypy>=1.11", "pytest>=8", "ruff>=0.9"]
