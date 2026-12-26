@@ -4,18 +4,18 @@ ContextPrune finds and prunes repository context for coding agents: it indexes c
 
 ## Install
 
-Python 3.11 or later is required. **The first PyPI release is not out yet**, so the two commands below do not work until it is. The distribution is named `contextprune-mcp`:
+Python 3.11 or later is required. The package on PyPI is named `contextprune-mcp`:
 
 ```sh
 uvx contextprune-mcp --help      # run without installing
 pip install contextprune-mcp     # or install it
 ```
 
-Installing provides the `contextprune-mcp` command and its shorter alias `contextprune`; both take the same arguments. After the release, an MCP client can run the server with `"command": "uvx"` and `"args": ["contextprune-mcp", "serve", "/absolute/path/to/repo"]` (index the repository first).
+Installing provides the `contextprune-mcp` command and its shorter alias `contextprune`; both take the same arguments. An MCP client can run the server with `"command": "uvx"` and `"args": ["contextprune-mcp", "serve", "/absolute/path/to/repo"]` (index the repository first).
 
 The [`contextprune`](https://pypi.org/project/contextprune/) package on PyPI is a different, unrelated project. It installs into the same `contextprune` import folder, so do not install both in one environment.
 
-For a checkout today, install [uv](https://docs.astral.sh/uv/) and run:
+To run it from a checkout, install [uv](https://docs.astral.sh/uv/) and run:
 
 ```sh
 uv sync --locked
