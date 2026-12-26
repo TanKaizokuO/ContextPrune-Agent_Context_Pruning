@@ -30,3 +30,4 @@ Known limits:
   its file list; it was not installed or run.
 - PyPI does not draw Mermaid, so the README diagram shows there as text.
 - `PLAN.md` still says `uvx contextprune`; it was left as the original plan.
+- Afterwards the lead set the version to 0.1.1, so that the existing `v0.1.0` release stays as it is.

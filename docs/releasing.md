@@ -11,9 +11,8 @@ On PyPI: Account settings, Publishing, "Add a new pending publisher" (GitHub):
 
 A pending publisher does not reserve the name, so release soon after adding it.
 ## Release
-Tag `v0.1.0` already exists (GitHub release of 2026-12-06, older code), so the first PyPI release
-needs a new version, for example 0.1.1: set it in `pyproject.toml` and `__init__.py`, run `uv lock`,
-merge to `main`, then:
+The first PyPI release is 0.1.1, because tag `v0.1.0` (2026-12-06) holds older code. For a later one,
+set the version in `pyproject.toml` and `__init__.py`, run `uv lock` and merge to `main`. Then:
 
     git switch main && git pull
     git tag v0.1.1 && git push origin v0.1.1
