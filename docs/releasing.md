@@ -3,7 +3,6 @@
 
 ## Once, before the first release
 On PyPI: Account settings, Publishing, "Add a new pending publisher" (GitHub):
-
 - PyPI project name: `contextprune-mcp`
 - Owner: `TanKaizokuO`
 - Repository name: `ContextPrune-Agent_Context_Pruning`
@@ -11,7 +10,6 @@ On PyPI: Account settings, Publishing, "Add a new pending publisher" (GitHub):
 - Environment name: `pypi`
 
 A pending publisher does not reserve the name, so release soon after adding it.
-
 ## Release
 Tag `v0.1.0` already exists (GitHub release of 2026-12-06, older code), so the first PyPI release
 needs a new version, for example 0.1.1: set it in `pyproject.toml` and `__init__.py`, run `uv lock`,
