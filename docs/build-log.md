@@ -24,6 +24,8 @@ Choices:
 - `uv lock` (0.11.5) also added a marker to `librt`; it was reverted, so only the name changed.
 
 Known limits:
+- Tag `v0.1.0` and its GitHub release already exist, at commit `511bf7f`. The version stays 0.1.0
+  as asked, so this branch cannot be released until the owner picks a new version.
 - The other `contextprune` wheel (0.1.1) installs into the same `contextprune/` folder. Seen from
   its file list; it was not installed or run.
 - PyPI does not draw Mermaid, so the README diagram shows there as text.
